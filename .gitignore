@@ -39,3 +39,11 @@ Thumbs.db
 *.shx 
 *.cpg 
 data/shapefiles/ 
+
+docs/data/
+docs/data/processed/
+docs/data/processed/spi/
+docs/data/processed/spi_index.json
+docs/data/processed/*.csv
+docs/data/shapefiles/
+docs/data/shapefiles/*.geojson
