@@ -1,0 +1,261 @@
+District,Predicted_SPI
+Asunafo North,-0.3331029
+Asunafo South,-0.2580103
+Asutifi North,-0.5914286
+Asutifi South,-0.42494962
+Tano North,-0.6897092
+Tano South,-0.70745724
+Adansi Akrofuom,-0.31634587
+Adansi Asokwa,-0.522906
+Adansi North,-0.5838443
+Adansi South,-0.42240667
+Afigya-Kwabre North,-1.0071002
+Afigya-Kwabre South,-0.5145118
+Ahafo-Ano North,-0.5163193
+Ahafo-Ano South East,-0.49045804
+Ahafo-Ano South West,-0.45982704
+Amansie Central,-0.5204159
+Amansie South,-0.5203632
+Amansie West,-0.5731496
+Asante-Akim Central,-0.6494326
+Asante-Akim North,-0.994496
+Asante-Akim South,-0.47195527
+Asokore-Mampong,-0.41459665
+Asokwa,-0.4962493
+Atwima-Kwanwoma,-0.4448007
+Atwima-Mponua,-0.28391513
+Atwima-Nwabiagya North,-0.42233196
+Atwima-Nwabiagya South,-0.25773585
+Bekwai,-0.5440585
+Bosome Freho,-0.54090405
+Bosomtwe,-0.4718775
+Ejisu,-0.5678387
+Ejura-Sekyedumase,-0.68001235
+Juaben,-0.69097733
+Kumasi,-0.49458742
+Kwabre East,-0.46384245
+Kwadaso,-0.4328311
+Mampong,-0.87584376
+Obuasi,-0.5452761
+Obuasi East,-0.5095783
+Offinso,-0.838105
+Offinso North,-0.76373553
+Oforikrom,-0.43784267
+Old Tafo,-0.32450396
+Sekyere Afram Plains North,-0.8899083
+Sekyere Central,-0.81604165
+Sekyere East,-0.76171887
+Sekyere Kumawu,-1.0343497
+Sekyere South,-0.8809712
+Suame,-0.24927476
+Banda,-0.68999606
+Berekum East,-0.41349667
+Berekum West,-0.5059794
+Dormaa,-0.48700437
+Dormaa East,-0.72704625
+Dormaa West,-0.25526723
+Jaman North,-0.22619659
+Jaman South,-0.11835793
+Sunyani,-0.6400812
+Sunyani West,-0.6129008
+Tain,-0.54555666
+Wenchi,-0.8016906
+Atebubu-Amantin,-0.5485268
+Kintampo North,-1.2133081
+Kintampo South,-1.0743986
+Nkoranza North,-0.92877835
+Nkoranza South,-0.745667
+Pru East,-0.7884184
+Pru West,-0.95587355
+Sene East,-1.2883546
+Sene West,-0.8026322
+Techiman,-0.7866025
+Techiman North,-0.9104509
+Abura-Asebu-Kwamankese,0.09734932
+Agona East,0.06261799
+Agona West,0.029982537
+Ajumako-Enyan-Essiam,0.18817794
+Asikuma-Odoben-Brakwa,0.05038068
+Assin Central,-0.104754046
+Assin North,-0.22636871
+Assin South,0.18244493
+Awutu Senya East,0.2583694
+Awutu Senya West,0.09903974
+Cape Coast,0.015843788
+Effutu,0.51354706
+Ekumfi,0.20101792
+Gomoa Central,0.59264135
+Gomoa East,0.35013276
+Gomoa West,0.36784035
+Komenda-Edina-Eguafo-Abirem-,-0.09933809
+Mfantseman,0.068759635
+Twifo-Atti-Morkwa,-0.064153165
+Twifo-Hemang-Lower Denkyira,0.080894455
+Upper Denkyira East,-0.14049783
+Upper Denkyira West,-0.32788554
+Abuakwa North,-0.065156475
+Abuakwa South,0.19259103
+Achiase,-0.09263605
+Akwapem North,0.108390145
+Akwapem South,-0.072252005
+Akyemansa,-0.21438491
+Asene-Manso-Akroso,-0.09981806
+Asuogyaman,-0.25734997
+Atiwa East,-0.3427302
+Atiwa West,0.08988616
+Ayensuano,-0.041935474
+Birim Central,-0.23129685
+Birim North,-0.31770235
+Birim South,-0.29600552
+Denkyembour,0.019442169
+Fanteakwa North,-0.62512594
+Fanteakwa South,-0.36251718
+Kwaebibirem,-0.03195999
+Kwahu Afram Plains North,-0.76951224
+Kwahu Afram Plains South,-0.9726118
+Kwahu East,-0.85318476
+Kwahu South,-0.79651314
+Kwahu West,-0.4320249
+Lower Manya-Krobo,0.15901214
+New Juaben North,-0.029212153
+New Juaben South,-0.09296383
+Nsawam Adoagyiri,-0.25995433
+Okere,0.14755873
+Suhum,0.035498504
+Upper Manya,-0.23276764
+Upper West Akim,-0.21368738
+West Akim,-0.10375367
+Yilo-Krobo,0.05338645
+Ablekuma Central,0.50106454
+Ablekuma North,0.35458124
+Ablekuma West,0.48425022
+Accra,0.6321759
+Ada East,0.5437574
+Ada West,0.49526724
+Adenta,0.40206355
+Ashaiman,0.69044656
+Ayawaso Central,0.61104584
+Ayawaso East,0.51438695
+Ayawaso North,0.48682022
+Ayawaso West,0.42840952
+Ga Central,0.06362234
+Ga East,0.17433175
+Ga North,-0.01206551
+Ga South,0.064394586
+Ga West,-0.043872446
+Korle-Klottey,0.641778
+Kpone-Katamanso,0.41341612
+Krowor,0.5898725
+La-Dade-Kotopon,0.5437952
+La-Nkwantanang-Madina,0.19023027
+Ledzokuku,0.5983914
+Ningo-Prampram,0.52351314
+Okaikwei North,0.35460258
+Shai Osudoku,0.32149178
+Tema,0.6259864
+Tema West,0.60994154
+Weija Gbawe,0.1990989
+Bunkpurugu Nakpanduri,-0.80813473
+Chereponi,-0.6624853
+East Mamprusi,-0.83788896
+Mamprugu Moagduri,-0.37887138
+West Mamprusi,-0.5011105
+Yunyoo-Nasuan,-0.9756967
+Gushegu,-1.0014035
+Karaga,-1.0367296
+Kpandai,-1.5262706
+Kumbungu,-0.8025215
+Mion,-1.0298663
+Nanton,-1.1542108
+Nanumba North,-1.4806253
+Nanumba South,-1.5780754
+Saboba,-1.2762048
+Sagnerigu,-1.1057847
+Savelugu,-0.8296983
+Tamale,-1.2796686
+Tatale Sanguli,-1.8355836
+Tolon,-0.9290404
+Yendi,-1.2930609
+Zabzugu,-1.7528952
+Biakoye,-0.9818825
+Jasikan,-0.91974205
+Kadjebi,-1.3767278
+Krachi East,-1.5512348
+Krachi Nchumuru,-1.5180472
+Krachi West,-1.5608474
+Nkwanta North,-1.7922114
+Nkwanta South,-1.6184152
+Bole,-0.9860388
+Central Gonja,-1.2023929
+East Gonja,-1.1082702
+North East Gonja,-1.3552351
+North Gonja,-0.64714247
+Sawla-Tuna-Kalba,-0.872295
+West Gonja,-0.8045013
+Bawku,-0.5471413
+Bawku West,-0.40590665
+Binduri,-0.5573807
+Bolga East,-0.06931013
+Bolgatanga,-0.09349196
+Bongo,-0.08150965
+Builsa North,-0.17106916
+Builsa South,-0.15554401
+Garu,-0.53602386
+Kasena Nankana East,-0.14968343
+Kasena Nankana West,-0.030068334
+Nabdam,-0.26602003
+Pusiga,-0.4976508
+Talensi,-0.17697954
+Tempane,-0.4316211
+Daffiama-Bussie-Issa,-0.41547874
+Jirapa,-0.4456227
+Lambussie-Karni,-0.22653133
+Lawra,-0.3649071
+Nadowli-Kaleo,-0.4834599
+Nandom,-0.12269588
+Sissala East,-0.34827492
+Sissala West,-0.29311532
+Wa East,-0.9186576
+Wa Municipal,-0.66306573
+Wa West,-0.6000301
+Adaklu,-0.47477078
+Afadzato South,-0.4816214
+Agotime Ziope,-0.5436321
+Akatsi North,-0.2844806
+Akatsi South,-0.13289487
+Anloga,0.39147076
+Central Tongu,-0.28126636
+Ho Municipal,-0.5273813
+Ho West,-0.42720026
+Hohoe,-0.654176
+Keta Municipal,0.1323368
+Ketu North,-0.032249752
+Ketu South,-0.2551337
+Kpando,-0.9283156
+North Dayi,-0.69020855
+North Tongu,-0.08869586
+South Dayi,-0.5166147
+South Tongu,0.23861112
+Ahanta West,0.08003876
+Effia Kwesimintsim,-0.24636038
+Ellembelle,0.07378431
+Jomoro,0.07847678
+Mpohor,-0.16377674
+Nzema East,0.054050315
+Prestea-Huni Valley,-0.09492564
+Sekondi Takoradi,-0.31212917
+Shama,-0.2649731
+Tarkwa Nsuaem,-0.09904348
+Wassa Amenfi Central,-0.06347017
+Wassa Amenfi East,-0.0716221
+Wassa Amenfi West,-0.06196181
+Wassa East,-0.10519234
+Aowin,-0.04476263
+Bia East,-0.11112049
+Bia West,0.0017498619
+Bibiani-Anhwiaso-Bekwai-,-0.4403201
+Bodi,-0.16809675
+Juaboso,0.006537562
+Sefwi-Akontombra,-0.15446278
+Sefwi-Wiawso,-0.30363876
+Suaman,-0.104524486
