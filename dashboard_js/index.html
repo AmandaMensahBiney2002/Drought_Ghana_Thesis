@@ -5,17 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ghana Drought Monitoring &amp; Prediction System</title>
 
-    <!-- MapLibre GL stylesheet. Required for the maps to display correctly. -->
     <link href="https://unpkg.com/maplibre-gl@^5.0.0/dist/maplibre-gl.css" rel="stylesheet" />
 
-    <!-- Our own stylesheet. -->
     <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body>
 
-    <!-- ============================================================
-         HEADER
-         ============================================================ -->
     <header class="app-header">
         <div class="header-inner">
             <div class="gh-star" aria-hidden="true"></div>
@@ -26,93 +21,129 @@
         </div>
     </header>
 
-    <!-- ============================================================
-         BODY: sidebar on the left, main content on the right
-         ============================================================ -->
     <div class="app-body">
 
-        <!-- ========================================================
-             SIDEBAR — user controls and warning status
-             ======================================================== -->
         <aside class="sidebar">
 
-            <!-- Control 1: District selection -->
-            <div class="control-group">
-                <label for="district-select">1. Select District</label>
-                <select id="district-select">
-                    <option value="">Loading districts...</option>
-                </select>
+            <!-- SHARED — level selector + unit picker (visible on every tab) -->
+            <div id="sidebar-shared" class="sidebar-panel active">
+
+                <div class="control-group">
+                    <label>View by</label>
+                    <div class="btn-group" id="level-group">
+                        <button type="button" data-level="district" class="active">District</button>
+                        <button type="button" data-level="region">Region</button>
+                        <button type="button" data-level="zone">Zone</button>
+                    </div>
+                </div>
+
+                <div class="control-group" id="district-picker">
+                    <label for="district-select">Select District</label>
+                    <select id="district-select"></select>
+                </div>
+
+                <div class="control-group" id="region-picker" style="display:none;">
+                    <label for="region-select">Select Region</label>
+                    <select id="region-select"></select>
+                </div>
+
+                <div class="control-group" id="zone-picker" style="display:none;">
+                    <label for="zone-select">Select Agroecological Zone</label>
+                    <select id="zone-select"></select>
+                </div>
+
+                <hr />
+
             </div>
 
-            <!-- Control 2: SPI timescale selection -->
-            <div class="control-group">
-                <label>2. SPI Timescale</label>
-                <div class="btn-group" id="timescale-group">
-                    <button type="button" data-ts="1">SPI-1</button>
-                    <button type="button" data-ts="3" class="active">SPI-3</button>
-                    <button type="button" data-ts="6">SPI-6</button>
-                    <button type="button" data-ts="12">SPI-12</button>
+            <!-- MONITORING-ONLY -->
+            <div id="sidebar-monitoring" class="sidebar-panel active">
+
+                <div class="control-group">
+                    <label>SPI Timescale</label>
+                    <div class="btn-group" id="timescale-group">
+                        <button type="button" data-ts="1">SPI-1</button>
+                        <button type="button" data-ts="3" class="active">SPI-3</button>
+                        <button type="button" data-ts="6">SPI-6</button>
+                        <button type="button" data-ts="12">SPI-12</button>
+                    </div>
                 </div>
+
+                <hr />
+
+                <div id="warning-panel">
+                    <div id="current-warning" class="warning-box">
+                        Current: Loading...
+                    </div>
+                </div>
+
+                <hr />
+
+                <div class="control-group">
+                    <label>SPI Classification</label>
+                    <div class="spi-legend">
+                        <div class="legend-row"><span class="swatch" style="background:#7f0000"></span> Extreme drought (&lt; −2.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#d7301f"></span> Severe drought (−2.00 to −1.50)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#fc8d59"></span> Moderate drought (−1.50 to −1.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#b8bfc7"></span> Near normal (−1.00 to 1.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#91bfdb"></span> Moderately wet (1.00 to 1.50)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#4575b4"></span> Very wet (1.50 to 2.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#313695"></span> Extremely wet (&gt; 2.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#bdbdbd"></span> No data</div>
+                    </div>
+                </div>
+
             </div>
 
-            <!-- Control 3: Forecast lead time selection -->
-            <div class="control-group">
-                <label>3. Forecast Lead Time</label>
-                <div class="btn-group" id="lead-group">
-                    <button type="button" data-lead="1" class="active">1 Month</button>
-                    <button type="button" data-lead="3">3 Months</button>
-                </div>
-            </div>
+            <!-- PREDICTION-ONLY -->
+            <div id="sidebar-prediction" class="sidebar-panel">
 
-            <hr />
-
-            <!-- Warning status panel -->
-            <div id="warning-panel">
-                <div id="current-warning" class="warning-box">
-                    Current: Loading...
+                <div class="control-group">
+                    <label>Forecast Lead Time</label>
+                    <div class="btn-group" id="lead-group">
+                        <button type="button" data-lead="1" class="active">1 Month</button>
+                        <button type="button" data-lead="3">3 Months</button>
+                    </div>
                 </div>
-                <div id="forecast-warning" class="warning-box">
-                    Forecast: Loading...
-                </div>
-            </div>
 
-            <hr />
+                <hr />
 
-            <!-- SPI colour legend — matches the classification in utils.js -->
-            <div class="control-group">
-                <label>SPI Classification</label>
-                <div id="spi-legend" class="spi-legend">
-                    <div class="legend-row"><span class="swatch" style="background:#7f0000"></span> Extreme drought (&lt; −2.00)</div>
-                    <div class="legend-row"><span class="swatch" style="background:#d7301f"></span> Severe drought (−2.00 to −1.50)</div>
-                    <div class="legend-row"><span class="swatch" style="background:#fc8d59"></span> Moderate drought (−1.50 to −1.00)</div>
-                    <div class="legend-row"><span class="swatch" style="background:#b8bfc7"></span> Near normal (−1.00 to 1.00)</div>
-                    <div class="legend-row"><span class="swatch" style="background:#91bfdb"></span> Moderately wet (1.00 to 1.50)</div>
-                    <div class="legend-row"><span class="swatch" style="background:#4575b4"></span> Very wet (1.50 to 2.00)</div>
-                    <div class="legend-row"><span class="swatch" style="background:#313695"></span> Extremely wet (&gt; 2.00)</div>
-                    <div class="legend-row"><span class="swatch" style="background:#bdbdbd"></span> No data</div>
+                <div id="prediction-warning-panel">
+                    <div id="forecast-warning" class="warning-box">
+                        Forecast: Loading...
+                    </div>
                 </div>
+
+                <hr />
+
+                <div class="control-group">
+                    <label>SPI Classification</label>
+                    <div class="spi-legend">
+                        <div class="legend-row"><span class="swatch" style="background:#7f0000"></span> Extreme drought (&lt; −2.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#d7301f"></span> Severe drought (−2.00 to −1.50)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#fc8d59"></span> Moderate drought (−1.50 to −1.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#b8bfc7"></span> Near normal (−1.00 to 1.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#91bfdb"></span> Moderately wet (1.00 to 1.50)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#4575b4"></span> Very wet (1.50 to 2.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#313695"></span> Extremely wet (&gt; 2.00)</div>
+                        <div class="legend-row"><span class="swatch" style="background:#bdbdbd"></span> No data</div>
+                    </div>
+                </div>
+
             </div>
 
         </aside>
 
-        <!-- ========================================================
-             MAIN CONTENT — three tabs
-             ======================================================== -->
         <main class="main-content">
 
-            <!-- Tab buttons -->
             <nav class="tabs">
                 <button type="button" class="tab-btn active" data-tab="monitoring">Monitoring</button>
                 <button type="button" class="tab-btn" data-tab="prediction">Prediction</button>
                 <button type="button" class="tab-btn" data-tab="downloads">Downloads</button>
             </nav>
 
-            <!-- ====================================================
-                 TAB 1 — MONITORING
-                 ==================================================== -->
             <section id="tab-monitoring" class="tab-content active">
 
-                <!-- Date picker row -->
                 <div class="map-toolbar">
                     <label for="month-select">Month:</label>
                     <select id="month-select"></select>
@@ -123,38 +154,28 @@
                     <span id="slider-date-label" class="date-label"></span>
                 </div>
 
-                <!-- Spatial map of observed SPI -->
                 <div id="observed-map" class="map-container"></div>
 
-                <!-- SPI history line chart -->
                 <div class="chart-container">
                     <canvas id="spi-history-chart"></canvas>
                 </div>
 
             </section>
 
-            <!-- ====================================================
-                 TAB 2 — PREDICTION
-                 ==================================================== -->
             <section id="tab-prediction" class="tab-content">
 
-                <!-- Note describing which target month the forecast is for -->
                 <div id="prediction-note" class="info-note">
                     Loading prediction details...
                 </div>
 
-                <!-- Choropleth map of predicted SPI by district -->
                 <div id="predicted-map" class="map-container"></div>
 
             </section>
 
-            <!-- ====================================================
-                 TAB 3 — DOWNLOADS
-                 ==================================================== -->
             <section id="tab-downloads" class="tab-content">
                 <h3>Download Data</h3>
                 <p>
-                    Download a formatted report for the selected district, or the raw prediction
+                    Download a formatted report for the selected unit, or the raw prediction
                     data for the selected SPI timescale and forecast lead time.
                 </p>
 
@@ -171,19 +192,12 @@
         </main>
     </div>
 
-    <!-- ============================================================
-         LIBRARIES
-         Loaded as plain scripts, not ES modules, because they
-         register globals (maplibregl, Chart, Papa).
-         ============================================================ -->
     <script src="https://unpkg.com/maplibre-gl@^5.0.0/dist/maplibre-gl.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 
-    <!-- Chart.js annotation plugin for the drought threshold lines. -->
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
 
-    <!-- Our application entry point. ES module so we can use import/export. -->
     <script type="module" src="js/app.js?v=2"></script>
 
 </body>

@@ -46,7 +46,7 @@ def main():
             f"Run this script from C:\\Users\\airli\\Drought_Ghana_Thesis"
         )
 
-    ds = xr.open_dataset(INPUT_NC)
+    ds = xr.open_dataset(INPUT_NC, engine="h5netcdf")
 
     # ---- Axes ---------------------------------------------------------
     time_name = "time" if "time" in ds.dims else list(ds.dims)[0]

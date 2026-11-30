@@ -3,52 +3,24 @@
  *
  * Chart.js rendering for the Ghana Drought Monitoring System.
  *
- * Responsibility: draw the SPI time-series line chart for a
- * given district and timescale, with the drought thresholds
- * marked as horizontal reference lines.
- *
- * Chart.js is loaded as a global (window.Chart) by index.html,
- * so we do not import it here. The annotation plugin is also
- * loaded globally, which is what allows the horizontal
- * reference lines.
+ * Draws the SPI time-series line chart for a given district,
+ * region or zone, with drought thresholds as horizontal
+ * reference lines and the selected month highlighted.
  */
 
 import { getCategoryColor } from "./utils.js";
 
-/* ------------------------------------------------------------
-   1. The chart instance
-   There is exactly one chart at a time. When a new one is
-   requested, the old one is destroyed first to free its canvas.
-   ------------------------------------------------------------ */
-
 let chartInstance = null;
-
-/** Register the annotation plugin once, if it is present. */
-if (window.Chart && window.Chart.registry && window["chartjs-plugin-annotation"]) {
-    // The plugin is auto-registered by its own script tag in
-    // modern Chart.js. Nothing to do here; this block is a
-    // safeguard in case you ever load Chart.js without the
-    // plugin bundled.
-}
-
-/* ------------------------------------------------------------
-   2. Public rendering function
-   ------------------------------------------------------------ */
 
 /**
  * Render the SPI time-series chart.
  *
- * @param {string} canvasId     The id of the <canvas> element, e.g. "spi-history-chart"
+ * @param {string} canvasId
  * @param {Array<{date: string, value: number}>} series
- *                              The SPI series for the selected district
- * @param {string} district     District name, used in the title
- * @param {string} timescale    "1" | "3" | "6" | "12"
- * @param {string|null} highlightDate
- *                              Optional ISO date to mark on the chart
- *                              with a vertical line. Pass null or omit
- *                              to skip the highlight.
- * @param {number|null} highlightValue
- *                              Value at that date, used for the marker.
+ * @param {string} district
+ * @param {string} timescale   "1" | "3" | "6" | "12"
+ * @param {string|null} highlightDate   ISO date to highlight
+ * @param {number|null} highlightValue  Value at that date
  */
 export function renderHistoryChart(canvasId, series, district, timescale, highlightDate = null, highlightValue = null) {
     const canvas = document.getElementById(canvasId);
@@ -57,7 +29,6 @@ export function renderHistoryChart(canvasId, series, district, timescale, highli
         return;
     }
 
-    // Destroy any existing chart on this canvas
     if (chartInstance) {
         chartInstance.destroy();
         chartInstance = null;
@@ -67,7 +38,9 @@ export function renderHistoryChart(canvasId, series, district, timescale, highli
     const labels = series.map(p => p.date);
     const data = series.map(p => p.value);
 
-    // Threshold annotations
+    /* ---------------------------------------------------------
+       Threshold annotations (unchanged in appearance)
+       --------------------------------------------------------- */
     const annotations = {
         moderate: {
             type: "line",
@@ -110,25 +83,76 @@ export function renderHistoryChart(canvasId, series, district, timescale, highli
         }
     };
 
-    // Optional vertical marker for the selected month
+    /* ---------------------------------------------------------
+       Selected-month highlight
+       A soft band (two boxes offset from the date) plus a dashed
+       centre line, a header chip, and a ringed point + value chip.
+       --------------------------------------------------------- */
     if (highlightDate) {
-        annotations.selectedMonth = {
+        annotations.selectedBandLeft = {
+            type: "box",
+            xMin: highlightDate,
+            xMax: highlightDate,
+            xAdjust: -8,
+            backgroundColor: "rgba(0, 107, 63, 0.10)",
+            borderWidth: 0,
+            adjustScaleRange: false
+        };
+        annotations.selectedBandRight = {
+            type: "box",
+            xMin: highlightDate,
+            xMax: highlightDate,
+            xAdjust: 8,
+            backgroundColor: "rgba(0, 107, 63, 0.10)",
+            borderWidth: 0,
+            adjustScaleRange: false
+        };
+        annotations.selectedLine = {
             type: "line",
             xMin: highlightDate,
             xMax: highlightDate,
-            borderColor: "#1a1a1a",
+            borderColor: "rgba(0, 107, 63, 0.65)",
             borderWidth: 1.5,
-            borderDash: [3, 3]
+            borderDash: [4, 4]
         };
+        annotations.selectedLabel = {
+            type: "label",
+            xValue: highlightDate,
+            yValue: 3.25,
+            content: [highlightDate.slice(0, 7)],
+            color: "#ffffff",
+            backgroundColor: "#006b3f",
+            borderRadius: 4,
+            padding: { top: 4, bottom: 4, left: 8, right: 8 },
+            font: { size: 11, weight: "600" },
+            callout: { display: false }
+        };
+
         if (highlightValue !== null && highlightValue !== undefined) {
             annotations.selectedPoint = {
                 type: "point",
                 xValue: highlightDate,
                 yValue: highlightValue,
-                radius: 6,
+                radius: 7,
                 backgroundColor: getCategoryColor(highlightValue),
-                borderColor: "#1a1a1a",
-                borderWidth: 2
+                borderColor: "#ffffff",
+                borderWidth: 2,
+                shadowBlur: 6,
+                shadowColor: "rgba(0,0,0,0.25)"
+            };
+            annotations.selectedPointLabel = {
+                type: "label",
+                xValue: highlightDate,
+                yValue: highlightValue,
+                content: [`SPI ${highlightValue.toFixed(2)}`],
+                color: "#1a1a1a",
+                backgroundColor: "rgba(255,255,255,0.92)",
+                borderColor: "rgba(0,0,0,0.15)",
+                borderWidth: 1,
+                borderRadius: 3,
+                padding: { top: 2, bottom: 2, left: 6, right: 6 },
+                font: { size: 10, weight: "600" },
+                yAdjust: -18
             };
         }
     }
@@ -143,9 +167,12 @@ export function renderHistoryChart(canvasId, series, district, timescale, highli
                     data: data,
                     borderColor: "#006b3f",
                     backgroundColor: "rgba(0, 107, 63, 0.08)",
-                    borderWidth: 1.4,
+                    borderWidth: 1.6,
                     pointRadius: 0,
-                    pointHoverRadius: 4,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: "#006b3f",
+                    pointBorderColor: "#ffffff",
+                    pointBorderWidth: 1.5,
                     fill: false,
                     tension: 0.15,
                     spanGaps: true
@@ -203,7 +230,7 @@ export function renderHistoryChart(canvasId, series, district, timescale, highli
                         callback: function (val, index) {
                             const label = this.getLabelForValue(val);
                             if (!label) return "";
-                            return label.slice(0, 7); // YYYY-MM
+                            return label.slice(0, 7);
                         }
                     },
                     grid: { display: false }
@@ -232,15 +259,8 @@ export function renderHistoryChart(canvasId, series, district, timescale, highli
     return chartInstance;
 }
 
-/* ------------------------------------------------------------
-   3. Utility for other modules
-   ------------------------------------------------------------ */
+/* ------------------------------------------------------------ */
 
-/**
- * Destroy the current chart if one exists. Used when clearing
- * the tab or replacing content. Not strictly required, because
- * renderHistoryChart destroys the previous chart on redraw.
- */
 export function destroyChart() {
     if (chartInstance) {
         chartInstance.destroy();

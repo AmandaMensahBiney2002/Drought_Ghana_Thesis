@@ -1,292 +1,388 @@
 /**
  * js/app.js
  *
- * Application entry point for the Ghana Drought Monitoring System.
- *
- * Responsibilities:
- *   - load district data + GeoJSON
- *   - populate district dropdown, month/year pickers
- *   - initialise both maps
- *   - drive chart + observed map + predicted map from a single state
- *   - wire district / timescale / lead / month / year controls
- *   - populate the current + forecast warning boxes
- *   - generate downloadable drought report (TXT) and predictions (CSV)
+ * Entry point for the Ghana Drought Monitoring System.
  */
 
-import { loadAllDistrictData, getDistrictNames, loadGeoJSON, loadPredictions } from "./data.js";
+import {
+    loadAllDistrictData, getDistrictNames,
+    loadAllRegionData, getRegionNames,
+    loadAllZoneData, getZoneNames,
+    loadGeoJSON, loadPredictions
+} from "./data.js";
 import { renderHistoryChart } from "./charts.js";
 import { initMaps, updateObservedMap, updatePredictedMap } from "./map.js";
-import { classifySPI, getCategoryColor, formatSPI } from "./utils.js";
+import { classifySPI, getCategoryColor, formatSPI, normaliseName } from "./utils.js";
 
-/* ------------------------------------------------------------
-   Application state
-   ------------------------------------------------------------ */
+const REGION_TO_ZONE = {
+    "Greater Accra": "Coastal Savannah",
+    "Central":       "Coastal Savannah",
+    "Western":       "Coastal Savannah",
+    "Volta":         "Coastal Savannah",
+    "Ashanti":       "Forest",
+    "Eastern":       "Forest",
+    "Bono":          "Forest",
+    "Ahafo":         "Forest",
+    "Western North": "Forest",
+    "Bono East":     "Transition",
+    "Oti":           "Transition",
+    "Northern":      "Guinea Savannah",
+    "Savannah":      "Guinea Savannah",
+    "Upper East":    "Sudan Savannah",
+    "Upper West":    "Sudan Savannah",
+    "North East":    "Sudan Savannah",
+};
+
 const state = {
+    level: "district",
     district: null,
+    region: null,
+    zone: null,
     timescale: "3",
     lead: "1",
     year: 2025,
     month: 12,
     predictions: [],
     districtsGeoJSON: null,
+    _observed: null,
+    _predicted: null,
 };
 
-let localDistrictData = null;
+let districtData = null;
+let regionData = null;
+let zoneData = null;
 
-/* ------------------------------------------------------------
-   Initialisation
-   ------------------------------------------------------------ */
+/* ------------------------------------------------------------ */
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("Starting dashboard...");
+    document.getElementById("sidebar-shared")?.classList.add("active");
+    document.getElementById("sidebar-monitoring")?.classList.add("active");
+    document.getElementById("sidebar-prediction")?.classList.remove("active");
 
-    localDistrictData = await loadAllDistrictData();
+    districtData = await loadAllDistrictData();
+    regionData   = await loadAllRegionData();
+    zoneData     = await loadAllZoneData();
     state.districtsGeoJSON = await loadGeoJSON();
 
     populateDistrictDropdown();
+    populateRegionDropdown();
+    populateZoneDropdown();
     populateMonthYearPickers();
 
-    state.district = document.getElementById("district-select").value;
+    state.district = document.getElementById("district-select").value || null;
+    state.region   = document.getElementById("region-select").value || null;
+    state.zone     = document.getElementById("zone-select").value || null;
     state.timescale = document.querySelector("#timescale-group .active")?.dataset.ts || "3";
-    state.lead = document.querySelector("#lead-group .active")?.dataset.lead || "1";
-    state.year = Number(document.getElementById("year-select").value);
+    state.lead      = document.querySelector("#lead-group .active")?.dataset.lead || "1";
+    state.year  = Number(document.getElementById("year-select").value);
     state.month = Number(document.getElementById("month-select").value);
 
     initMaps(state);
-
     state.predictions = await loadPredictions(state.timescale, state.lead);
 
     await refreshAll();
     attachListeners();
 
-    console.log(`Ready. ${state.district}, SPI-${state.timescale}, lead ${state.lead}, ${state.year}-${state.month}.`);
+    console.log(`Ready. level=${state.level} SPI-${state.timescale} lead=${state.lead} ${state.year}-${state.month}.`);
 });
 
-/* ------------------------------------------------------------
-   UI population
-   ------------------------------------------------------------ */
+/* ------------------------------------------------------------ */
 function populateDistrictDropdown() {
-    const select = document.getElementById("district-select");
-    const districts = getDistrictNames(state.timescale);
-    select.innerHTML = "";
-    for (const d of districts) {
-        const opt = document.createElement("option");
-        opt.value = d;
-        opt.textContent = d;
-        select.appendChild(opt);
-    }
+    document.getElementById("district-select").innerHTML =
+        getDistrictNames(state.timescale).map(d => `<option value="${d}">${d}</option>`).join("");
 }
-
+function populateRegionDropdown() {
+    document.getElementById("region-select").innerHTML =
+        getRegionNames(state.timescale).map(r => `<option value="${r}">${r}</option>`).join("");
+}
+function populateZoneDropdown() {
+    document.getElementById("zone-select").innerHTML =
+        getZoneNames(state.timescale).map(z => `<option value="${z}">${z}</option>`).join("");
+}
 function populateMonthYearPickers() {
-    const monthSelect = document.getElementById("month-select");
-    const yearSelect = document.getElementById("year-select");
-
     const months = ["January","February","March","April","May","June",
                     "July","August","September","October","November","December"];
-    if (monthSelect && !monthSelect.options.length) {
-        monthSelect.innerHTML = months
-            .map((m, i) => `<option value="${i + 1}" ${i === 11 ? "selected" : ""}>${m}</option>`)
-            .join("");
-    }
-    if (yearSelect && !yearSelect.options.length) {
-        const years = Array.from({ length: 45 }, (_, i) => 1981 + i); // 1981..2025
-        yearSelect.innerHTML = years
-            .map(y => `<option value="${y}" ${y === 2025 ? "selected" : ""}>${y}</option>`)
-            .join("");
-    }
+    const m = document.getElementById("month-select");
+    const y = document.getElementById("year-select");
+    if (m && !m.options.length)
+        m.innerHTML = months.map((mm,i)=>`<option value="${i+1}" ${i===11?"selected":""}>${mm}</option>`).join("");
+    if (y && !y.options.length)
+        y.innerHTML = Array.from({length:45},(_,i)=>1981+i)
+            .map(yy=>`<option value="${yy}" ${yy===2025?"selected":""}>${yy}</option>`).join("");
 }
 
-/* ------------------------------------------------------------
-   Refresh everything for the current state
-   ------------------------------------------------------------ */
-async function refreshAll() {
-    renderChart();
-    await updateObservedMap(state);
-    updatePredictedMap(state);
-    updateWarningBoxes();
+/* ------------------------------------------------------------ */
+function currentName() {
+    if (state.level === "region") return state.region;
+    if (state.level === "zone")   return state.zone;
+    return state.district;
+}
+function currentData() {
+    return state.level === "region" ? regionData
+         : state.level === "zone"   ? zoneData
+         : districtData;
+}
+function currentSeries() {
+    return currentData()?.[state.timescale]?.[currentName()] || [];
+}
+function valueAtSelectedMonth(series) {
+    if (!series || !series.length) return null;
+    const ym = `${state.year}-${String(state.month).padStart(2,"0")}`;
+    for (let i = series.length - 1; i >= 0; i--) {
+        if (series[i].date.startsWith(ym)) return series[i].value;
+    }
+    for (let i = series.length - 1; i >= 0; i--) {
+        if (series[i].date <= `${ym}-31`) return series[i].value;
+    }
+    return null;
 }
 
+/* Returns the {date, value} point for the selected month so the
+   chart can highlight it. Falls back to the nearest earlier entry
+   if that exact month is missing from the series. */
+function selectedMonthPoint(series) {
+    if (!series || !series.length) return { date: null, value: null };
+    const ym = `${state.year}-${String(state.month).padStart(2,"0")}`;
+    for (let i = series.length - 1; i >= 0; i--) {
+        if (series[i].date.startsWith(ym)) {
+            return { date: series[i].date, value: series[i].value };
+        }
+    }
+    for (let i = series.length - 1; i >= 0; i--) {
+        if (series[i].date <= `${ym}-31`) {
+            return { date: series[i].date, value: series[i].value };
+        }
+    }
+    return { date: null, value: null };
+}
+
+/* ------------------------------------------------------------ */
+function buildObservedValueMap() {
+    const data = currentData()?.[state.timescale] || {};
+    const out = {};
+    for (const name of Object.keys(data)) {
+        out[normaliseName(name)] = valueAtSelectedMonth(data[name]);
+    }
+    return out;
+}
+
+function buildPredictedValueMap() {
+    const out = {};
+    if (state.level === "district") {
+        for (const row of state.predictions) {
+            out[normaliseName(row.District)] = row.Predicted_SPI;
+        }
+        return out;
+    }
+
+    const dRegion = {};
+    const dZone = {};
+    for (const f of state.districtsGeoJSON.features) {
+        const d = f.properties.NAME_2 || "";
+        const r = f.properties.NAME_1 || "";
+        dRegion[normaliseName(d)] = r;
+        dZone[normaliseName(d)]   = REGION_TO_ZONE[r] || "";
+    }
+    const buckets = {};
+    for (const row of state.predictions) {
+        const key = state.level === "region"
+            ? dRegion[normaliseName(row.District)]
+            : dZone[normaliseName(row.District)];
+        if (!key) continue;
+        if (!buckets[key]) buckets[key] = [];
+        if (row.Predicted_SPI !== null && !Number.isNaN(row.Predicted_SPI)) {
+            buckets[key].push(row.Predicted_SPI);
+        }
+    }
+    for (const k of Object.keys(buckets)) {
+        const arr = buckets[k];
+        out[normaliseName(k)] = arr.length
+            ? arr.reduce((a,b)=>a+b,0) / arr.length
+            : null;
+    }
+    return out;
+}
+
+/* ------------------------------------------------------------ */
 function renderChart() {
-    const series = localDistrictData[state.timescale]?.[state.district] || [];
-    renderHistoryChart("spi-history-chart", series, state.district, state.timescale);
+    const label = currentName() || "(none)";
+    const series = currentSeries();
+    const point = selectedMonthPoint(series);
+    renderHistoryChart(
+        "spi-history-chart",
+        series,
+        label,
+        state.timescale,
+        point.date,
+        point.value
+    );
 }
 
-/* ------------------------------------------------------------
-   Warning boxes
-   ------------------------------------------------------------ */
-function getLatestSPIForDistrict(district, timescale) {
-    const series = localDistrictData?.[timescale]?.[district];
-    if (!series || series.length === 0) return null;
-    const last = series[series.length - 1];
-    return last && last.value !== undefined ? last.value : null;
-}
-
-function getForecastSPIForDistrict(district) {
-    if (!state.predictions || state.predictions.length === 0) return null;
-    const row = state.predictions.find(p => p.District === district);
-    return row ? row.Predicted_SPI : null;
-}
-
-function setWarningBox(elementId, label, spiValue) {
-    const box = document.getElementById(elementId);
+function setWarningBox(id, label, v) {
+    const box = document.getElementById(id);
     if (!box) return;
-
-    if (spiValue === null || spiValue === undefined || Number.isNaN(spiValue)) {
+    if (v === null || v === undefined || Number.isNaN(v)) {
         box.textContent = `${label}: no data`;
         box.style.background = "#bdbdbd";
         box.style.color = "#ffffff";
         return;
     }
-
-    const category = classifySPI(spiValue);
-    const colour = getCategoryColor(spiValue);
-
-    box.textContent = `${label}: ${category} (SPI ${formatSPI(spiValue)})`;
-    box.style.background = colour;
-
-    const lightCategories = ["Near normal", "Moderately wet"];
-    box.style.color = lightCategories.includes(category) ? "#1a1a1a" : "#ffffff";
+    const cat = classifySPI(v);
+    box.textContent = `${label}: ${cat} (SPI ${formatSPI(v)})`;
+    box.style.background = getCategoryColor(v);
+    box.style.color = ["Near normal","Moderately wet"].includes(cat) ? "#1a1a1a" : "#ffffff";
 }
 
 function updateWarningBoxes() {
-    const currentSPI = getLatestSPIForDistrict(state.district, state.timescale);
-    const forecastSPI = getForecastSPIForDistrict(state.district);
-
-    setWarningBox("current-warning", "Current", currentSPI);
-    setWarningBox("forecast-warning", `Forecast (+${state.lead} mo)`, forecastSPI);
+    const currentV = valueAtSelectedMonth(currentSeries());
+    const name = currentName();
+    const forecastV = state._predicted?.valuesByKey?.[normaliseName(name)] ?? null;
+    setWarningBox("current-warning", "Current", currentV);
+    setWarningBox("forecast-warning", `Forecast (+${state.lead} mo)`, forecastV);
 }
 
-/* ------------------------------------------------------------
-   Downloads
-   ------------------------------------------------------------ */
+function updatePredictionNote() {
+    const note = document.getElementById("prediction-note");
+    if (!note) return;
+
+    const name = currentName();
+    if (!name) {
+        note.textContent = "No unit selected.";
+        return;
+    }
+
+    const baseDate = new Date(state.year, state.month - 1, 1);
+    const target = new Date(baseDate);
+    target.setMonth(target.getMonth() + Number(state.lead));
+
+    const monthNames = ["January","February","March","April","May","June",
+                        "July","August","September","October","November","December"];
+    const baseStr   = `${monthNames[baseDate.getMonth()]} ${baseDate.getFullYear()}`;
+    const targetStr = `${monthNames[target.getMonth()]} ${target.getFullYear()}`;
+
+    const unitLabel = state.level.charAt(0).toUpperCase() + state.level.slice(1);
+    note.textContent =
+        `Forecast for ${unitLabel} “${name}” — SPI-${state.timescale}, ` +
+        `${state.lead}-month lead. Based on data up to ${baseStr}; ` +
+        `valid for ${targetStr}.`;
+}
+
+/* ------------------------------------------------------------ */
+async function refreshAll() {
+    state._observed = {
+        level: state.level,
+        valuesByKey: buildObservedValueMap(),
+        selectedKey: currentName(),
+    };
+    state._predicted = {
+        level: state.level,
+        valuesByKey: buildPredictedValueMap(),
+        selectedKey: currentName(),
+    };
+
+    try { renderChart(); }             catch (e) { console.warn("chart:", e); }
+    try { updateObservedMap(state); }  catch (e) { console.warn("observed map:", e); }
+    try { updatePredictedMap(state); } catch (e) { console.warn("predicted map:", e); }
+    try { updateWarningBoxes(); }      catch (e) { console.warn("warnings:", e); }
+    try { updatePredictionNote(); }    catch (e) { console.warn("note:", e); }
+}
+
+/* ------------------------------------------------------------ */
 function downloadTextFile(filename, text) {
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }
 
 function buildDroughtReport() {
-    const district = state.district;
-    const ts = state.timescale;
-    const lead = state.lead;
-    const ym = `${state.year}-${String(state.month).padStart(2, "0")}`;
-
-    const series = localDistrictData?.[ts]?.[district] || [];
-    const currentSPI = getLatestSPIForDistrict(district, ts);
-    const forecastSPI = getForecastSPIForDistrict(district);
-
-    const currentCat = currentSPI === null ? "No data" : classifySPI(currentSPI);
-    const forecastCat = forecastSPI === null ? "No data" : classifySPI(forecastSPI);
-
-    const currentStr = currentSPI === null
-        ? "No data"
-        : `${currentCat} (SPI ${formatSPI(currentSPI)})`;
-    const forecastStr = forecastSPI === null
-        ? "No data"
-        : `${forecastCat} (SPI ${formatSPI(forecastSPI)})`;
-
+    const name = currentName() || "(none)";
+    const series = currentSeries();
+    const currentV = valueAtSelectedMonth(series);
+    const forecastV = state._predicted?.valuesByKey?.[normaliseName(name)] ?? null;
     const last6 = series.slice(-6);
-    const historyLines = last6.length
+    const hist = last6.length
         ? last6.map(p => `  ${p.date}   SPI ${formatSPI(p.value)}   ${classifySPI(p.value)}`).join("\n")
-        : "  (no history available)";
+        : "  (no history)";
 
-    const lines = [
+    return [
         "============================================================",
         "GHANA DROUGHT MONITORING & PREDICTION SYSTEM",
-        "District Drought Report",
+        `Drought Report — ${state.level.toUpperCase()}`,
         "============================================================",
         "",
-        `District        : ${district}`,
-        `SPI timescale   : SPI-${ts}`,
-        `Forecast lead   : ${lead} month(s)`,
-        `Month of record : ${ym}`,
+        `${state.level.padEnd(10)}: ${name}`,
+        `SPI timescale   : SPI-${state.timescale}`,
+        `Forecast lead   : ${state.lead} month(s)`,
+        `Month of record : ${state.year}-${String(state.month).padStart(2,"0")}`,
         `Generated       : ${new Date().toISOString()}`,
         "",
-        "------------------------------------------------------------",
         "CURRENT CONDITIONS",
-        "------------------------------------------------------------",
-        `  ${currentStr}`,
+        `  ${currentV == null ? "No data" : `${classifySPI(currentV)} (SPI ${formatSPI(currentV)})`}`,
         "",
-        "------------------------------------------------------------",
-        `FORECAST (+${lead} month${lead === "1" ? "" : "s"})`,
-        "------------------------------------------------------------",
-        `  ${forecastStr}`,
+        `FORECAST (+${state.lead} month${state.lead==="1"?"":"s"})`,
+        `  ${forecastV == null ? "No data" : `${classifySPI(forecastV)} (SPI ${formatSPI(forecastV)})`}`,
         "",
-        "------------------------------------------------------------",
-        "LAST 6 MONTHS (observed SPI)",
-        "------------------------------------------------------------",
-        historyLines,
-        "",
-        "------------------------------------------------------------",
-        "CLASSIFICATION (McKee et al., 1993)",
-        "------------------------------------------------------------",
-        "  SPI < -2.00   Extreme drought",
-        "  -2.00 to -1.50 Severe drought",
-        "  -1.50 to -1.00 Moderate drought",
-        "  -1.00 to  1.00 Near normal",
-        "   1.00 to  1.50 Moderately wet",
-        "   1.50 to  2.00 Very wet",
-        "  SPI >= 2.00   Extremely wet",
-        "",
-        "------------------------------------------------------------",
-        "DATA SOURCES",
-        "------------------------------------------------------------",
-        "  Observed SPI : CHIRPS monthly rainfall, 1981-present",
-        "  Forecast     : Machine-learning model selected per",
-        "                 timescale and lead (see thesis Chapter 4)",
+        "LAST 6 MONTHS",
+        hist,
         "",
         "============================================================",
         "End of report",
         "============================================================",
         ""
-    ];
-
-    return lines.join("\n");
+    ].join("\n");
 }
 
 function downloadDroughtReport() {
-    const filename = `drought_report_${state.district.replace(/\s+/g, "_")}_SPI-${state.timescale}_${state.year}-${String(state.month).padStart(2, "0")}.txt`;
+    const name = (currentName() || "unit").replace(/\s+/g,"_");
+    const ym = `${state.year}-${String(state.month).padStart(2,"0")}`;
+    const filename = `drought_report_${state.level}_${name}_SPI-${state.timescale}_${ym}.txt`;
     downloadTextFile(filename, buildDroughtReport());
 }
 
 function downloadPredictionsCSV() {
-    if (!state.predictions || state.predictions.length === 0) {
-        alert("No prediction data loaded for this configuration.");
-        return;
-    }
-
+    if (!state.predictions?.length) { alert("No prediction data loaded."); return; }
     const header = "District,Predicted_SPI,Category\n";
     const rows = state.predictions.map(p => {
         const v = p.Predicted_SPI;
-        const cat = (v === null || v === undefined || Number.isNaN(v))
-            ? "No data"
-            : classifySPI(v);
-        const value = (v === null || v === undefined || Number.isNaN(v)) ? "" : v;
-        const name = `"${String(p.District).replace(/"/g, '""')}"`;
-        return `${name},${value},${cat}`;
+        const cat = (v == null || Number.isNaN(v)) ? "No data" : classifySPI(v);
+        const val = (v == null || Number.isNaN(v)) ? "" : v;
+        const nm = `"${String(p.District).replace(/"/g,'""')}"`;
+        return `${nm},${val},${cat}`;
     }).join("\n");
-
-    const filename = `predictions_SPI-${state.timescale}_lead${state.lead}_${state.year}-${String(state.month).padStart(2, "0")}.csv`;
+    const ym = `${state.year}-${String(state.month).padStart(2,"0")}`;
+    const filename = `predictions_SPI-${state.timescale}_lead${state.lead}_${ym}.csv`;
     downloadTextFile(filename, header + rows + "\n");
 }
 
-/* ------------------------------------------------------------
-   Event listeners
-   ------------------------------------------------------------ */
+/* ------------------------------------------------------------ */
 function attachListeners() {
-    // District
-    document.getElementById("district-select").addEventListener("change", (e) => {
-        state.district = e.target.value;
-        renderChart();
-        updateWarningBoxes();
+    document.querySelectorAll("#level-group button").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+            document.querySelectorAll("#level-group button").forEach(b => b.classList.remove("active"));
+            e.target.classList.add("active");
+            state.level = e.target.dataset.level;
+            document.getElementById("district-picker").style.display = state.level === "district" ? "" : "none";
+            document.getElementById("region-picker").style.display   = state.level === "region"   ? "" : "none";
+            document.getElementById("zone-picker").style.display     = state.level === "zone"     ? "" : "none";
+            await refreshAll();
+        });
     });
 
-    // Timescale
+    document.getElementById("district-select").addEventListener("change", async (e) => {
+        state.district = e.target.value;
+        await refreshAll();
+    });
+    document.getElementById("region-select").addEventListener("change", async (e) => {
+        state.region = e.target.value;
+        await refreshAll();
+    });
+    document.getElementById("zone-select").addEventListener("change", async (e) => {
+        state.zone = e.target.value;
+        await refreshAll();
+    });
+
     document.querySelectorAll("#timescale-group button").forEach(btn => {
         btn.addEventListener("click", async (e) => {
             document.querySelectorAll("#timescale-group button").forEach(b => b.classList.remove("active"));
@@ -296,29 +392,25 @@ function attachListeners() {
         });
     });
 
-    // Lead time
     document.querySelectorAll("#lead-group button").forEach(btn => {
         btn.addEventListener("click", async (e) => {
             document.querySelectorAll("#lead-group button").forEach(b => b.classList.remove("active"));
             e.target.classList.add("active");
             state.lead = e.target.dataset.lead;
             state.predictions = await loadPredictions(state.timescale, state.lead);
-            updatePredictedMap(state);
-            updateWarningBoxes();
+            await refreshAll();
         });
     });
 
-    // Month / year
-    document.getElementById("month-select")?.addEventListener("change", async (e) => {
+    document.getElementById("month-select").addEventListener("change", async (e) => {
         state.month = Number(e.target.value);
-        await updateObservedMap(state);
+        await refreshAll();
     });
-    document.getElementById("year-select")?.addEventListener("change", async (e) => {
+    document.getElementById("year-select").addEventListener("change", async (e) => {
         state.year = Number(e.target.value);
-        await updateObservedMap(state);
+        await refreshAll();
     });
 
-    // Tabs
     document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", (e) => {
             document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -326,18 +418,17 @@ function attachListeners() {
             const tab = e.target.dataset.tab;
             document.querySelectorAll(".tab-content").forEach(s => s.classList.remove("active"));
             document.getElementById(`tab-${tab}`)?.classList.add("active");
-            if (tab === "prediction") window.__predictedMap?.resize();
+
+            document.getElementById("sidebar-shared")?.classList.add("active");
+            document.getElementById("sidebar-monitoring")?.classList.toggle("active", tab === "monitoring");
+            document.getElementById("sidebar-prediction")?.classList.toggle("active", tab === "prediction");
+            document.querySelector(".sidebar")?.classList.remove("sidebar-hidden");
+
+            if (tab === "prediction") { window.__predictedMap?.resize(); updateWarningBoxes(); }
             if (tab === "monitoring") window.__observedMap?.resize();
         });
     });
 
-    // Download report
-    document.getElementById("btn-download-report")?.addEventListener("click", () => {
-        downloadDroughtReport();
-    });
-
-    // Download predictions CSV
-    document.getElementById("btn-download-preds")?.addEventListener("click", () => {
-        downloadPredictionsCSV();
-    });
+    document.getElementById("btn-download-report")?.addEventListener("click", downloadDroughtReport);
+    document.getElementById("btn-download-preds")?.addEventListener("click", downloadPredictionsCSV);
 }

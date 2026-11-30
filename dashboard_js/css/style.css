@@ -71,11 +71,17 @@ body {
     gap: 16px;
 }
 
+/* The black star of Ghana, with a red / gold / green outline.
+   The star itself is the black masked element; the coloured
+   outline is drawn by three offset drop-shadows that follow
+   the masked star shape (not the bounding box). */
 .app-header .gh-star {
     width: 40px;
     height: 40px;
     flex-shrink: 0;
-    background-color: var(--gh-black);
+
+    background-color: #000000;
+
     mask-image: url("data:image/svg+xml;utf8,\
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>\
 <path d='M12 1.5l2.6 7.2h7.6l-6.1 4.5 2.3 7.3L12 16.1l-6.4 4.4 2.3-7.3L1.8 8.7h7.6z'/>\
@@ -90,6 +96,11 @@ body {
     -webkit-mask-repeat: no-repeat;
     mask-position: center;
     -webkit-mask-position: center;
+
+    filter:
+        drop-shadow(-3px -3px 0 var(--gh-red))
+        drop-shadow( 3px  0px 0 var(--gh-gold))
+        drop-shadow( 3px  3px 0 var(--gh-green));
 }
 
 .app-header h1 {
@@ -126,6 +137,15 @@ body {
     padding: 20px;
     overflow-y: auto;
 }
+
+/* Hide the whole sidebar on tabs that don't need it */
+.sidebar.sidebar-hidden {
+    display: none;
+}
+
+/* Per-tab sidebar panels */
+.sidebar-panel { display: none; }
+.sidebar-panel.active { display: block; }
 
 .control-group {
     margin-bottom: 20px;
@@ -201,7 +221,8 @@ body {
 /* ------------------------------------------------------------
    Warning panel
    ------------------------------------------------------------ */
-#warning-panel {
+#warning-panel,
+#prediction-warning-panel {
     margin-top: 16px;
 }
 
